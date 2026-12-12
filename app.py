@@ -1,11 +1,35 @@
-from flask import Flask, request
+from flask import Flask, request, Response
 import json, os
 from datetime import datetime
 from collections import Counter
 import urllib.request
+from functools import wraps
 
 app = Flask(__name__)
 LOG_FILE = "visits.json"
+
+STATS_PASSWORD = os.environ.get("STATS_PASSWORD", "changeme")  # fallback if not set
+
+
+def check_auth(password):
+    return password == STATS_PASSWORD
+
+
+def authenticate():
+    return Response(
+        "Login required to view stats.", 401,
+        {"WWW-Authenticate": 'Basic realm="Login Required"'}
+    )
+
+
+def requires_auth(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        auth = request.authorization
+        if not auth or not check_auth(auth.password):
+            return authenticate()
+        return f(*args, **kwargs)
+    return decorated
 
 
 def get_location(ip):
@@ -53,6 +77,7 @@ def home():
 
 
 @app.route("/stats")
+@requires_auth
 def stats():
     data = load_visits()
     if not data:
@@ -70,4 +95,3 @@ def stats():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
-    
