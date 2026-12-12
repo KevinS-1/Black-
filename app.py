@@ -10,14 +10,17 @@ LOG_FILE = "visits.json"
 
 def get_location(ip):
     try:
-        url = f"https://ipapi.co/{ip}/json/"
-        with urllib.request.urlopen(url, timeout=3) as r:
+        url = f"http://ip-api.com/json/{ip}"
+        with urllib.request.urlopen(url, timeout=5) as r:
             data = json.loads(r.read().decode())
-            country = data.get("country_name", "Unknown")
-            state = data.get("region", "Unknown")
-            city = data.get("city", "Unknown")
-            return country, state, city
-    except Exception:
+            if data.get("status") == "success":
+                country = data.get("country", "Unknown")
+                state = data.get("regionName", "Unknown")
+                city = data.get("city", "Unknown")
+                return country, state, city
+            return "Unknown", "Unknown", "Unknown"
+    except Exception as e:
+        print(f"Location lookup failed for {ip}: {e}")
         return "Unknown", "Unknown", "Unknown"
 
 
@@ -67,3 +70,4 @@ def stats():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
+    
